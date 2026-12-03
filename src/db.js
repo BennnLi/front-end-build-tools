@@ -11,6 +11,20 @@ const DEFAULT_DATA = {
   nextTaskId: 1
 };
 
+// Per-repo build concurrency: default 3, configurable in the range 1-20.
+const DEFAULT_MAX_CONCURRENT = 3;
+const MIN_MAX_CONCURRENT = 1;
+const MAX_MAX_CONCURRENT = 20;
+
+// Normalize a user-supplied concurrency limit. Empty/invalid values fall back
+// to the default; out-of-range values are clamped.
+function normalizeMaxConcurrent(value) {
+  if (value === '' || value === null || value === undefined) return DEFAULT_MAX_CONCURRENT;
+  const n = Number(value);
+  if (!Number.isInteger(n)) return DEFAULT_MAX_CONCURRENT;
+  return Math.min(MAX_MAX_CONCURRENT, Math.max(MIN_MAX_CONCURRENT, n));
+}
+
 function read() {
   try {
     if (!fs.existsSync(DB_FILE)) {
@@ -45,7 +59,7 @@ function getRepo(id) {
   return read().repos.find(r => r.id === id) || null;
 }
 
-function addRepo({ name, url, buildScript, buildCwd, scriptType, scriptFile, packDir, authUser, authPass }) {
+function addRepo({ name, url, buildScript, buildCwd, scriptType, scriptFile, packDir, authUser, authPass, maxConcurrent }) {
   const data = read();
   const repo = {
     id: require('uuid').v4(),
@@ -56,6 +70,7 @@ function addRepo({ name, url, buildScript, buildCwd, scriptType, scriptFile, pac
     scriptType: scriptType || 'inline', // 'inline' | 'file'
     scriptFile: scriptFile || '',        // path to uploaded script file
     packDir: packDir || '',              // subdirectory to package (relative to buildCwd), e.g. "dist"
+    maxConcurrent: normalizeMaxConcurrent(maxConcurrent), // max simultaneous builds for this repo
     authStatus: 'ok',                    // 'ok' | 'error' — authentication status
     authUser: authUser || '',            // git credential username
     authPass: authPass || '',            // git credential password/token
@@ -70,7 +85,11 @@ function updateRepo(id, updates) {
   const data = read();
   const idx = data.repos.findIndex(r => r.id === id);
   if (idx === -1) return null;
-  Object.assign(data.repos[idx], updates);
+  const clean = { ...updates };
+  if (Object.prototype.hasOwnProperty.call(clean, 'maxConcurrent')) {
+    clean.maxConcurrent = normalizeMaxConcurrent(clean.maxConcurrent);
+  }
+  Object.assign(data.repos[idx], clean);
   write(data);
   return data.repos[idx];
 }
@@ -159,5 +178,6 @@ function markRepoAuthError(id) {
 module.exports = {
   getRepos, getRepo, addRepo, updateRepo, deleteRepo,
   getTasks, getTasksByRepo, getTask, addTask, updateTask, deleteTask,
-  setRepoCredentials, getRepoCredentials, markRepoAuthError
+  setRepoCredentials, getRepoCredentials, markRepoAuthError,
+  DEFAULT_MAX_CONCURRENT, normalizeMaxConcurrent
 };

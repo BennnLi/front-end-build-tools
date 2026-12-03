@@ -60,12 +60,13 @@ async function loadRepos() {
       ? `<p style="color:#ff4d4f;margin-top:4px">⚠️ 认证失败 — <a href="javascript:openAuthModal('${r.id}')" style="color:#ff4d4f;text-decoration:underline">点击设置凭证</a></p>`
       : '';
     const hasCreds = r.authUser ? ' 🔑' : '';
+    const maxConcurrent = Number(r.maxConcurrent) > 0 ? Number(r.maxConcurrent) : 3;
     return `
     <div class="repo-item">
       <div class="repo-info">
         <h3>${escapeHtml(r.name)}${hasCreds}</h3>
         <p>${escapeHtml(r.url)} | 脚本: ${scriptDesc}${r.buildCwd ? ' | 子目录: ' + escapeHtml(r.buildCwd) : ''}${r.packDir ? ' | 打包: ' + escapeHtml(r.packDir) : ''}</p>
-        <p>运行中: ${r.runningCount}/3 | 等待中: ${r.waitingCount}</p>
+        <p>运行中: ${r.runningCount}/${maxConcurrent} | 等待中: ${r.waitingCount}</p>
         ${authWarn}
       </div>
       <div class="repo-actions">
@@ -85,13 +86,14 @@ async function addRepo(e) {
   const buildScript = document.getElementById('buildScript').value;
   const buildCwd = document.getElementById('buildCwd').value;
   const packDir = document.getElementById('packDir').value;
+  const maxConcurrent = parseInt(document.getElementById('maxConcurrent').value, 10) || 3;
   const authUser = document.getElementById('authUser').value.trim();
   const authPass = document.getElementById('authPass').value.trim();
 
   try {
     await api('/api/repos', {
       method: 'POST',
-      body: { name, url, buildScript, buildCwd, packDir, scriptType: 'inline', authUser, authPass }
+      body: { name, url, buildScript, buildCwd, packDir, maxConcurrent, scriptType: 'inline', authUser, authPass }
     });
     document.getElementById('addRepoForm').reset();
     document.getElementById('buildScript').value = 'npm install && npx vite build';
@@ -128,6 +130,9 @@ async function openEditModal(repoId) {
   document.getElementById('editBuildCwd2').value = repo.buildCwd || '';
   document.getElementById('editPackDir').value = repo.packDir || '';
   document.getElementById('editPackDir2').value = repo.packDir || '';
+  const maxConcurrent = Number(repo.maxConcurrent) > 0 ? Number(repo.maxConcurrent) : 3;
+  document.getElementById('editMaxConcurrent').value = maxConcurrent;
+  document.getElementById('editMaxConcurrent2').value = maxConcurrent;
   // Auth fields: show placeholder if credentials exist (masked as '***' from API)
   const hasCreds = repo.authUser === '***';
   document.getElementById('editAuthUser').placeholder = hasCreds ? '已设置（输入新值将覆盖）' : 'token / oauth2 / 你的用户名';
@@ -219,9 +224,10 @@ async function saveEdit() {
       const buildScript = document.getElementById('editBuildScript').value;
       const buildCwd = document.getElementById('editBuildCwd').value;
       const packDir = document.getElementById('editPackDir').value;
+      const maxConcurrent = parseInt(document.getElementById('editMaxConcurrent').value, 10) || 3;
       const authUser = document.getElementById('editAuthUser').value.trim();
       const authPass = document.getElementById('editAuthPass').value.trim();
-      const body = { buildScript, buildCwd: buildCwd || '', packDir: packDir || '', scriptType: 'inline', scriptFile: '' };
+      const body = { buildScript, buildCwd: buildCwd || '', packDir: packDir || '', maxConcurrent, scriptType: 'inline', scriptFile: '' };
       // Only send auth if both fields are filled
       if (authUser && authPass) { body.authUser = authUser; body.authPass = authPass; }
       await api(`/api/repos/${repoId}`, { method: 'PUT', body });
@@ -229,6 +235,7 @@ async function saveEdit() {
       // Save file script
       const buildCwd = document.getElementById('editBuildCwd2').value;
       const packDir = document.getElementById('editPackDir2').value;
+      const maxConcurrent = parseInt(document.getElementById('editMaxConcurrent2').value, 10) || 3;
       const authUser = document.getElementById('editAuthUser2').value.trim();
       const authPass = document.getElementById('editAuthPass2').value.trim();
 
@@ -243,8 +250,8 @@ async function saveEdit() {
         }).then(r => r.json());
       }
 
-      // Update buildCwd, packDir, and optionally auth
-      const body = { buildCwd: buildCwd || '', packDir: packDir || '' };
+      // Update build settings and optionally auth
+      const body = { buildCwd: buildCwd || '', packDir: packDir || '', maxConcurrent };
       if (authUser && authPass) { body.authUser = authUser; body.authPass = authPass; }
       await api(`/api/repos/${repoId}`, { method: 'PUT', body });
     }

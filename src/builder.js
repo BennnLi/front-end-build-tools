@@ -10,10 +10,8 @@ const ARTIFACTS_DIR = path.join(__dirname, '..', 'data', 'artifacts');
 const WORK_DIR = path.join(__dirname, '..', 'data', 'work');
 const LOGS_DIR = path.join(__dirname, '..', 'data', 'logs');
 
-// Per-repo queue: max 3 concurrent tasks
+// Per-repo queue: concurrency limit is configurable per repo (default 3)
 const repoQueues = new Map(); // repoId -> { running: number, queue: [] }
-
-const MAX_CONCURRENT = 3;
 
 fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
 fs.mkdirSync(WORK_DIR, { recursive: true });
@@ -33,9 +31,16 @@ function enqueue(repoId, taskId) {
   processQueue(repoId);
 }
 
+// Read the limit fresh on each queue pass so edits take effect for pending tasks.
+function getMaxConcurrent(repoId) {
+  const repo = db.getRepo(repoId);
+  return db.normalizeMaxConcurrent(repo ? repo.maxConcurrent : undefined);
+}
+
 function processQueue(repoId) {
   const q = getQueue(repoId);
-  while (q.running < MAX_CONCURRENT && q.queue.length > 0) {
+  const limit = getMaxConcurrent(repoId);
+  while (q.running < limit && q.queue.length > 0) {
     const taskId = q.queue.shift();
     q.running++;
     runBuild(repoId, taskId).finally(() => {

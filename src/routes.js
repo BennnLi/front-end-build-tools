@@ -57,11 +57,11 @@ router.get('/api/repos', (req, res) => {
 
 // Add repo (admin only)
 router.post('/api/repos', requireAdmin, async (req, res) => {
-  const { name, url, buildScript, buildCwd, scriptType, scriptFile, packDir, authUser, authPass } = req.body;
+  const { name, url, buildScript, buildCwd, scriptType, scriptFile, packDir, authUser, authPass, maxConcurrent } = req.body;
   if (!name || !url) {
     return res.status(400).json({ error: 'name and url are required' });
   }
-  const repo = db.addRepo({ name, url, buildScript, buildCwd, scriptType, scriptFile, packDir, authUser, authPass });
+  const repo = db.addRepo({ name, url, buildScript, buildCwd, scriptType, scriptFile, packDir, authUser, authPass, maxConcurrent });
   log.info(`Repo added: ${name}`, { url, hasAuth: !!(authUser && authPass) });
 
   // Clone in background — uses provided credentials if set, otherwise host credentials

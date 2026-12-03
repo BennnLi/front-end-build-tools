@@ -50,6 +50,10 @@
             <label>打包目录 <small style="color:#999">（产物目录，如 dist）</small></label>
             <input type="text" id="packDir" placeholder="留空则打包整个目录">
           </div>
+          <div class="form-group">
+            <label>同时构建数 <small style="color:#999">（1-20）</small></label>
+            <input type="number" id="maxConcurrent" min="1" max="20" step="1" value="3">
+          </div>
         </div>
         <div class="form-group" style="margin-bottom:8px">
           <label>构建脚本 <small style="color:#999">（shell 命令，支持多行）</small></label>
@@ -90,7 +94,7 @@
     <!-- Edit Script Modal -->
     <div id="editModal" class="modal hidden">
       <div class="modal-content modal-wide">
-        <h3>编辑构建脚本</h3>
+        <h3>编辑仓库配置</h3>
         <p id="editRepoName" style="color:#888;margin-bottom:12px"></p>
         <input type="hidden" id="editRepoId">
         <div class="tabs">
@@ -109,6 +113,10 @@
           <div class="form-group">
             <label>打包目录 <small style="color:#999">（产物目录，如 dist）</small></label>
             <input type="text" id="editPackDir" placeholder="留空则打包整个目录">
+          </div>
+          <div class="form-group">
+            <label>同时构建数 <small style="color:#999">（1-20）</small></label>
+            <input type="number" id="editMaxConcurrent" min="1" max="20" step="1" value="3">
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -142,6 +150,10 @@
           <div class="form-group">
             <label>打包目录 <small style="color:#999">（产物目录，如 dist）</small></label>
             <input type="text" id="editPackDir2" placeholder="留空则打包整个目录">
+          </div>
+          <div class="form-group">
+            <label>同时构建数 <small style="color:#999">（1-20）</small></label>
+            <input type="number" id="editMaxConcurrent2" min="1" max="20" step="1" value="3">
           </div>
           <div class="form-row">
             <div class="form-group">

@@ -5,3 +5,4 @@ data/
 package-lock.json
 .env
 .env.local
+.workbuddy/
