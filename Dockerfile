@@ -4,6 +4,9 @@ FROM node:20-alpine
 # 设置工作目录
 WORKDIR /app
 
+# 安装构建依赖：git（拉取仓库）、bash（执行构建脚本）、openssh（SSH 协议仓库地址）
+RUN apk add --no-cache git bash openssh-client
+
 # 安装依赖（利用 Docker 缓存层）
 COPY package.json package-lock.json ./
 RUN npm ci --only=production && npm cache clean --force

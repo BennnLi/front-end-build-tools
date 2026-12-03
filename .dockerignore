@@ -9,3 +9,4 @@ logs
 .DS_Store
 README.md
 .claude
+*.tar.gz

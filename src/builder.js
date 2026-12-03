@@ -145,9 +145,9 @@ async function runBuild(repoId, taskId) {
 
     const actualPack = (repo.packDir && fs.existsSync(packSource)) ? packSource : buildCwd;
     log(`Creating artifact archive from: ${repo.packDir || '(root)'}`);
-    // Sanitize repo name for the artifact filename: ASCII-only, no spaces
-    const safeName = repo.name.replace(/[^\x00-\x7F]/g, '').replace(/[\/\\:*?"<>|#%&{}\$!@+=\[\]`~]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'repo';
-    const artifactPath = path.join(ARTIFACTS_DIR, `${safeName}-${task.branch}-${taskId}.zip`);
+    // Fixed artifact name built only from the numeric build id — no user-controlled
+    // strings (repo name / branch) in the path, immune to path resolution issues
+    const artifactPath = path.join(ARTIFACTS_DIR, `BUILD_${taskId}.zip`);
     await createZip(actualPack, artifactPath);
 
     const stats = fs.statSync(artifactPath);
@@ -247,10 +247,12 @@ function runScript(script, cwd, logStream) {
 
 function createZip(sourceDir, outputPath) {
   return new Promise((resolve, reject) => {
+    fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     const output = fs.createWriteStream(outputPath);
     const archive = archiver('zip', { zlib: { level: 9 } });
 
     output.on('close', resolve);
+    output.on('error', reject);
     archive.on('error', reject);
 
     archive.pipe(output);
